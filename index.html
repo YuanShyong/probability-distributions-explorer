@@ -852,6 +852,31 @@
       overflow: auto;
     }
 
+    .mgf-panel {
+      margin-top: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .mgf-heading {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--pdf);
+    }
+    .mgf-expression {
+      margin: 8px 0;
+      overflow-x: auto;
+      font-size: 1.05rem;
+    }
+    .mgf-note {
+      font-size: .8rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    .cheat-table .mgf-cell { min-width: 185px; }
+    .mgf-cell .mgf-expression { font-size: .94rem; }
+
     .cheat-table {
       width: 100%;
       border-collapse: collapse;
@@ -977,6 +1002,11 @@
               <div class="stat-note" id="distVarNote"></div>
             </div>
           </div>
+          <section class="mgf-panel" aria-labelledby="mgfHeading">
+            <div class="mgf-heading" id="mgfHeading">Moment generating function (MGF)</div>
+            <div class="mgf-note">M(t) = E[e<sup>tX</sup>] for a random variable X with this distribution.</div>
+            <div id="distMgf"></div>
+          </section>
         </div>
 
         <!-- Hogg Construction Card (shown for derived/related distributions) -->
@@ -1107,6 +1137,7 @@
               <th>PDF &amp; Support</th>
               <th>Mean</th>
               <th>Variance</th>
+              <th>Moment generating function<br>M(t) = E[e<sup>tX</sup>]</th>
               <th>Hogg Origin / Special Case</th>
               <th>Explore</th>
             </tr>
@@ -1260,6 +1291,13 @@
       /* =====================================================================
        * 3. DISTRIBUTIONS CATALOG (Hogg Textbook Conventions)
        * ===================================================================== */
+      function mgf(expression, note) {
+        const formula = expression
+          ? M(`<mi>M</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>${expression}`)
+          : 'No MGF around zero';
+        return `<div class="mgf-expression">${formula}</div><div class="mgf-note">${note}</div>`;
+      }
+
       const DISTRIBUTIONS = {
         uniform: {
           id: 'uniform',
@@ -1271,6 +1309,7 @@
           supportHtml: M('<mi>a</mi><mo>&le;</mo><mi>x</mi><mo>&le;</mo><mi>b</mi>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>b</mi><mo>&minus;</mo><mi>a</mi></mrow></mfrac>', true),
           meanHtml: M('<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac>'),
+          mgfHtml: mgf('<mfrac><mrow><msup><mi>e</mi><mrow><mi>b</mi><mi>t</mi></mrow></msup><mo>−</mo><msup><mi>e</mi><mrow><mi>a</mi><mi>t</mi></mrow></msup></mrow><mrow><mo>(</mo><mi>b</mi><mo>−</mo><mi>a</mi><mo>)</mo><mi>t</mi></mrow></mfrac>', 'All real t. Use the formula for t ≠ 0 and M(0) = 1 by continuity.'),
           varHtml: M('<mfrac><msup><mrow><mo>(</mo><mi>b</mi><mo>&minus;</mo><mi>a</mi><mo>)</mo></mrow><mn>2</mn></msup><mn>12</mn></mfrac>'),
           hogg: {
             summary: 'Special case of the Beta distribution on [0, 1], and the foundation of inverse-transform sampling.',
@@ -1300,6 +1339,7 @@
           supportHtml: M('<mo>&minus;</mo><mo>&infin;</mo><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&sigma;</mi><msqrt><mrow><mn>2</mn><mi>&pi;</mi></mrow></msqrt></mrow></mfrac><mi mathvariant="normal">exp</mi><mo>[</mo><mo>&minus;</mo><mfrac><msup><mrow><mo>(</mo><mi>x</mi><mo>&minus;</mo><mi>&mu;</mi><mo>)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>&sigma;</mi><mn>2</mn></msup></mrow></mfrac><mo>]</mo>', true),
           meanHtml: M('<mi>&mu;</mi>'),
+          mgfHtml: mgf('<msup><mi>e</mi><mrow><mi>μ</mi><mi>t</mi><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup><msup><mi>t</mi><mn>2</mn></msup><mo>/</mo><mn>2</mn></mrow></msup>', 'All real t.'),
           varHtml: M('<msup><mi>&sigma;</mi><mn>2</mn></msup>'),
           hogg: {
             summary: 'Standardization maps any Normal random variable to the Standard Normal Z ~ N(0, 1).',
@@ -1332,6 +1372,7 @@
           supportHtml: M('<mn>0</mn><mo>&le;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mi>&theta;</mi></mfrac><msup><mi>e</mi><mrow><mo>&minus;</mo><mi>x</mi><mo>/</mo><mi>&theta;</mi></mrow></msup>', true),
           meanHtml: M('<mi>&theta;</mi>'),
+          mgfHtml: mgf('<mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><mi>θ</mi><mi>t</mi></mrow></mfrac>', 'Finite for t &lt; 1/θ, where θ is the scale.'),
           varHtml: M('<msup><mi>&theta;</mi><mn>2</mn></msup>'),
           hogg: {
             summary: 'Special case of the Gamma distribution with shape α = 1 (Hogg scale parameterization θ = 1/λ).',
@@ -1360,6 +1401,7 @@
           supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>)</mo><msup><mi>&theta;</mi><mi>&alpha;</mi></msup></mrow></mfrac><msup><mi>x</mi><mrow><mi>&alpha;</mi><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mi>e</mi><mrow><mo>&minus;</mo><mi>x</mi><mo>/</mo><mi>&theta;</mi></mrow></msup>', true),
           meanHtml: M('<mi>&alpha;</mi><mi>&theta;</mi>'),
+          mgfHtml: mgf('<msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mi>t</mi><mo>)</mo></mrow><mrow><mo>−</mo><mi>α</mi></mrow></msup>', 'Finite for t &lt; 1/θ, where θ is the scale.'),
           varHtml: M('<mi>&alpha;</mi><msup><mi>&theta;</mi><mn>2</mn></msup>'),
           hogg: {
             summary: 'For integer α, Γ(α, θ) is the sum of α independent Exponential(θ) waiting times.',
@@ -1395,6 +1437,7 @@
           supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&Gamma;</mi><mo>(</mo><mi>r</mi><mo>/</mo><mn>2</mn><mo>)</mo><msup><mn>2</mn><mrow><mi>r</mi><mo>/</mo><mn>2</mn></mrow></msup></mrow></mfrac><msup><mi>x</mi><mrow><mi>r</mi><mo>/</mo><mn>2</mn><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mi>e</mi><mrow><mo>&minus;</mo><mi>x</mi><mo>/</mo><mn>2</mn></mrow></msup>', true),
           meanHtml: M('<mi>r</mi>'),
+          mgfHtml: mgf('<msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>t</mi><mo>)</mo></mrow><mrow><mo>−</mo><mi>r</mi><mo>/</mo><mn>2</mn></mrow></msup>', 'Finite for t &lt; 1/2.'),
           varHtml: M('<mn>2</mn><mi>r</mi>'),
           hogg: {
             summary: 'Constructed as the sum of squares of r independent Standard Normal random variables (and equivalently a Gamma distribution):',
@@ -1430,6 +1473,7 @@
           supportHtml: M('<mo>&minus;</mo><mo>&infin;</mo><mo>&lt;</mo><mi>t</mi><mo>&lt;</mo><mo>&infin;</mo>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>&Gamma;</mi><mo>(</mo><mfrac><mrow><mi>r</mi><mo>+</mo><mn>1</mn></mrow><mn>2</mn></mfrac><mo>)</mo></mrow><mrow><msqrt><mrow><mi>&pi;</mi><mi>r</mi></mrow></msqrt><mspace width="0.18em"/><mi>&Gamma;</mi><mo>(</mo><mfrac><mi>r</mi><mn>2</mn></mfrac><mo>)</mo></mrow></mfrac><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mfrac><msup><mi>t</mi><mn>2</mn></msup><mi>r</mi></mfrac><mo>)</mo></mrow><mrow><mo>&minus;</mo><mo>(</mo><mi>r</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn></mrow></msup>', true),
           meanHtml: M('<mn>0</mn>'),
+          mgfHtml: mgf('', 'E[e<sup>tX</sup>] equals 1 at t = 0 and diverges for every t ≠ 0 because both tails decay polynomially.'),
           varHtml: M('<mfrac><mi>r</mi><mrow><mi>r</mi><mo>&minus;</mo><mn>2</mn></mrow></mfrac>'),
           meanNote: (p) => (p.r > 1 ? 'exists for r > 1' : 'undefined for r ≤ 1 (Cauchy)'),
           varNote: (p) => (p.r > 2 ? 'exists for r > 2' : p.r > 1 ? '∞ for 1 < r ≤ 2' : 'undefined for r ≤ 1'),
@@ -1469,6 +1513,7 @@
           supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>&Gamma;</mi><mo>(</mo><mfrac><mrow><msub><mi>r</mi><mn>1</mn></msub><mo>+</mo><msub><mi>r</mi><mn>2</mn></msub></mrow><mn>2</mn></mfrac><mo>)</mo></mrow><mrow><mi>&Gamma;</mi><mo>(</mo><mfrac><msub><mi>r</mi><mn>1</mn></msub><mn>2</mn></mfrac><mo>)</mo><mi>&Gamma;</mi><mo>(</mo><mfrac><msub><mi>r</mi><mn>2</mn></msub><mn>2</mn></mfrac><mo>)</mo></mrow></mfrac><msup><mrow><mo>(</mo><mfrac><msub><mi>r</mi><mn>1</mn></msub><msub><mi>r</mi><mn>2</mn></msub></mfrac><mo>)</mo></mrow><mrow><msub><mi>r</mi><mn>1</mn></msub><mo>/</mo><mn>2</mn></mrow></msup><mfrac><msup><mi>x</mi><mrow><msub><mi>r</mi><mn>1</mn></msub><mo>/</mo><mn>2</mn><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>r</mi><mn>1</mn></msub><msub><mi>r</mi><mn>2</mn></msub></mfrac><mi>x</mi><mo>)</mo></mrow><mrow><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>+</mo><msub><mi>r</mi><mn>2</mn></msub><mo>)</mo><mo>/</mo><mn>2</mn></mrow></msup></mfrac>', true),
           meanHtml: M('<mfrac><msub><mi>r</mi><mn>2</mn></msub><mrow><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>2</mn></mrow></mfrac>'),
+          mgfHtml: mgf('', 'E[e<sup>tX</sup>] is finite for t ≤ 0 but diverges for every t &gt; 0 because the right tail decays polynomially.'),
           varHtml: M('<mfrac><mrow><mn>2</mn><msubsup><mi>r</mi><mn>2</mn><mn>2</mn></msubsup><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>+</mo><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>2</mn><mo>)</mo></mrow><mrow><msub><mi>r</mi><mn>1</mn></msub><msup><mrow><mo>(</mo><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>2</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>(</mo><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>4</mn><mo>)</mo></mrow></mfrac>'),
           meanNote: (p) => (p.r2 > 2 ? 'exists for r₂ > 2' : 'undefined for r₂ ≤ 2'),
           varNote: (p) => (p.r2 > 4 ? 'exists for r₂ > 4' : 'undefined for r₂ ≤ 4'),
@@ -1516,6 +1561,7 @@
           supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn>'),
           pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi><mo>)</mo></mrow><mrow><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>)</mo><mi>&Gamma;</mi><mo>(</mo><mi>&beta;</mi><mo>)</mo></mrow></mfrac><msup><mi>x</mi><mrow><mi>&alpha;</mi><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>x</mi><mo>)</mo></mrow><mrow><mi>&beta;</mi><mo>&minus;</mo><mn>1</mn></mrow></msup>', true),
           meanHtml: M('<mfrac><mi>&alpha;</mi><mrow><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi></mrow></mfrac>'),
+          mgfHtml: mgf('<msub><mrow></mrow><mn>1</mn></msub><msub><mi>F</mi><mn>1</mn></msub><mo>(</mo><mi>α</mi><mo>;</mo><mi>α</mi><mo>+</mo><mi>β</mi><mo>;</mo><mi>t</mi><mo>)</mo>', 'All real t. ₁F₁ is the confluent hypergeometric function.'),
           varHtml: M('<mfrac><mrow><mi>&alpha;</mi><mi>&beta;</mi></mrow><mrow><msup><mrow><mo>(</mo><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>(</mo><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac>'),
           hogg: {
             summary: 'Constructed from the ratio of two independent Gamma random variables sharing the same scale parameter:',
@@ -1617,6 +1663,7 @@
             </td>
             <td>${d.meanHtml}</td>
             <td>${d.varHtml}</td>
+            <td class="mgf-cell">${d.mgfHtml}</td>
             <td style="max-width:250px;">${d.hogg ? d.hogg.formulaHtml : '—'}</td>
             <td><button type="button" class="cheat-select-btn" data-select-dist="${id}">Explore</button></td>
           `;
@@ -1639,6 +1686,7 @@
         el.distPdfFormula.innerHTML = d.pdfHtml;
         el.distMeanFormula.innerHTML = d.meanHtml;
         el.distVarFormula.innerHTML = d.varHtml;
+        el.distMgf.innerHTML = d.mgfHtml;
 
         // Hogg card
         if (d.hogg) {
@@ -2171,6 +2219,7 @@
         el.distSupport = document.getElementById('distSupport');
         el.distPdfFormula = document.getElementById('distPdfFormula');
         el.distMeanFormula = document.getElementById('distMeanFormula');
+        el.distMgf = document.getElementById('distMgf');
         el.distVarFormula = document.getElementById('distVarFormula');
         el.distMeanValue = document.getElementById('distMeanValue');
         el.distVarValue = document.getElementById('distVarValue');
