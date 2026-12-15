@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Continuous Probability Distributions Explorer — Hogg Edition</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --pdf: #4f46e5;
+      --pdf-soft: #eef2ff;
+      --pdf-border: #c7d2fe;
+      --cdf: #ea580c;
+      --cdf-bright: #f59e0b;
+      --cdf-soft: #fff7ed;
+      --cdf-border: #fed7aa;
+      --hogg-bg: #f0fdf4;
+      --hogg-border: #bbf7d0;
+      --hogg-accent: #15803d;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    /* Safe native MathML styling (never override display on math) */
+    math {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', serif;
+      font-size: 1.05em;
+    }
+    math[display="block"] {
+      margin: 0.4rem auto;
+      font-size: 1.14em;
+    }
+
+    .app-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 60%, #ea580c 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: var(--pdf);
+      border-color: var(--pdf);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #4338ca;
+      border-color: #4338ca;
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    /* Distribution Selector Strip */
+    .dist-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .dist-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .dist-pill:hover {
+      background: #eef2ff;
+      color: var(--pdf);
+    }
+
+    .dist-pill.active {
+      background: var(--pdf);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.24);
+    }
+
+    .dist-pill .pill-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(21, 128, 61, 0.12);
+      color: var(--hogg-accent);
+    }
+
+    .dist-pill.active .pill-tag {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    /* Main 2-Column Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .dist-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .dist-heading h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .notation-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--pdf-soft);
+      border: 1px solid var(--pdf-border);
+      color: var(--pdf);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .dist-desc {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Cheat Sheet Formula Box */
+    .formula-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-top: 12px;
+      overflow-x: auto;
+    }
+
+    .formula-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .support-pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .stat-tile {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-tile-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+    }
+
+    .stat-formula {
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+    }
+
+    .stat-numeric {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--pdf);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-note {
+      font-size: 0.73rem;
+      color: var(--text-subtle);
+    }
+
+    /* Hogg Construction Card */
+    .hogg-card {
+      background: var(--hogg-bg);
+      border: 1px solid var(--hogg-border);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+    }
+
+    .hogg-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--hogg-accent);
+      background: #dcfce7;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hogg-formula {
+      background: #ffffff;
+      border: 1px solid var(--hogg-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin: 8px 0;
+      overflow-x: auto;
+    }
+
+    .hogg-text {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #14532d;
+      line-height: 1.5;
+    }
+
+    .hogg-subnote {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #86efac;
+      font-size: 0.8rem;
+      color: #166534;
+    }
+
+    /* Parameters Card */
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .param-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .param-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .param-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .param-sub {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-subtle);
+    }
+
+    .param-val-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--pdf);
+      background: var(--pdf-soft);
+      padding: 2px 9px;
+      border-radius: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"].param-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].param-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--pdf);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      cursor: grab;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].param-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].param-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--pdf);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      cursor: grab;
+    }
+
+    .param-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .extra-toggle {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .switch-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--pdf);
+      cursor: pointer;
+    }
+
+    /* Right Column: Graph Card */
+    .graph-card {
+      padding: 18px 20px 20px;
+    }
+
+    .readout-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .readout-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+    }
+
+    .readout-box.cdf-highlight {
+      background: var(--cdf-soft);
+      border-color: var(--cdf-border);
+    }
+
+    .readout-box.pdf-highlight {
+      background: var(--pdf-soft);
+      border-color: var(--pdf-border);
+    }
+
+    .readout-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+      margin-bottom: 2px;
+    }
+
+    .readout-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .readout-box.cdf-highlight .readout-value {
+      color: var(--cdf);
+    }
+
+    .readout-box.pdf-highlight .readout-value {
+      color: var(--pdf);
+    }
+
+    .graph-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 4px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .swatch-area {
+      width: 14px;
+      height: 10px;
+      border-radius: 3px;
+      background: rgba(245, 158, 11, 0.32);
+      border: 1px solid var(--cdf);
+      display: inline-block;
+    }
+
+    .view-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+
+    .segmented button.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Canvas Container */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    #distCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .canvas-hint {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-subtle);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* Orange CDF Drag Bar */
+    .cdf-drag-panel {
+      margin-top: 14px;
+      background: var(--cdf-soft);
+      border: 1px solid var(--cdf-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .cdf-drag-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cdf-drag-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #9a3412;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cdf-quick-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-orange {
+      background: #ffffff;
+      border: 1px solid var(--cdf-border);
+      color: #9a3412;
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+
+    .btn-orange:hover {
+      background: #ffedd5;
+    }
+
+    .btn-orange.playing {
+      background: var(--cdf);
+      color: #ffffff;
+      border-color: var(--cdf);
+    }
+
+    input[type="range"].cdf-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fed7aa 0%, #fb923c 100%);
+      outline: none;
+      cursor: ew-resize;
+    }
+
+    input[type="range"].cdf-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--cdf);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.42);
+      cursor: grab;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].cdf-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].cdf-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--cdf);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.42);
+      cursor: grab;
+    }
+
+    /* Insight / Connection Footer inside Right Col */
+    .insight-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .insight-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--pdf);
+      margin-top: 7px;
+      flex-shrink: 0;
+    }
+
+    /* Modal for Full Cheat Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: #ffffff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 1120px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 20px 20px;
+      overflow: auto;
+    }
+
+    .cheat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .cheat-table th,
+    .cheat-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 11px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .cheat-table th {
+      background: var(--surface-soft);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+      position: sticky;
+      top: 0;
+    }
+
+    .cheat-table tr:hover td {
+      background: #f8fafc;
+    }
+
+    .cheat-select-btn {
+      border: 1px solid var(--pdf-border);
+      background: var(--pdf-soft);
+      color: var(--pdf);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .cheat-select-btn:hover {
+      background: var(--pdf);
+      color: #ffffff;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .readout-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .canvas-wrap {
+        height: 360px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        padding: 12px 12px 24px;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">∫</div>
+        <div>
+          <h1>Continuous Probability Distributions Explorer</h1>
+          <p>Interactive PDF &amp; CDF Visualizer • Hogg Textbook Conventions &amp; Constructions</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary" id="openCheatSheetBtn">
+          <span>📋 Full Cheat Sheet</span>
+        </button>
+        <button type="button" class="btn" id="resetBtn">↺ Reset</button>
+      </div>
+    </header>
+
+    <!-- Distribution Selector Strip -->
+    <nav class="dist-bar" id="distBar" aria-label="Continuous distributions"></nav>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <!-- Left Column: Cheat Sheet, Hogg Construction, Parameters -->
+      <section class="left-col">
+        <!-- Definition + Cheat Sheet Card -->
+        <div class="card">
+          <div class="dist-heading">
+            <h2 id="distTitle">Chi-Square Distribution</h2>
+            <span class="notation-badge" id="distNotation"></span>
+          </div>
+          <p class="dist-desc" id="distDesc"></p>
+
+          <div class="formula-box">
+            <div class="formula-label">
+              <span>Probability Density Function (PDF)</span>
+              <span class="support-pill" id="distSupport"></span>
+            </div>
+            <div id="distPdfFormula"></div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <div class="stat-tile-label">Mean</div>
+              <div class="stat-formula" id="distMeanFormula"></div>
+              <div class="stat-numeric" id="distMeanValue"></div>
+              <div class="stat-note" id="distMeanNote"></div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">Variance</div>
+              <div class="stat-formula" id="distVarFormula"></div>
+              <div class="stat-numeric" id="distVarValue"></div>
+              <div class="stat-note" id="distVarNote"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hogg Construction Card (shown for derived/related distributions) -->
+        <div class="hogg-card" id="hoggCard">
+          <div class="hogg-badge">📘 Hogg Textbook Construction</div>
+          <p class="hogg-text" id="hoggSummary"></p>
+          <div class="hogg-formula" id="hoggFormula"></div>
+          <div class="hogg-subnote" id="hoggSubnote"></div>
+        </div>
+
+        <!-- Parameter Sliders Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Distribution Parameters</h3>
+            <button type="button" class="btn btn-sm" id="resetParamsBtn">Default Values</button>
+          </div>
+          <div class="param-list" id="paramList"></div>
+          <div class="extra-toggle" id="normalOverlayWrap" style="display:none;">
+            <label class="switch-label">
+              <input type="checkbox" id="normalOverlayToggle" />
+              <span>Overlay Standard Normal</span>
+              <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>N</mi><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo></math>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Graph & Orange CDF Drag Control -->
+      <section class="right-col">
+        <div class="card graph-card">
+          <!-- Live Probability Readouts -->
+          <div class="readout-strip">
+            <div class="readout-box">
+              <div class="readout-label">Cutoff Value (<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>x</mi><mn>0</mn></msub></math>)</div>
+              <div class="readout-value" id="readoutX">0.00</div>
+            </div>
+            <div class="readout-box pdf-highlight">
+              <div class="readout-label">Density <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>f</mi><mo>(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>)</mo></math></div>
+              <div class="readout-value" id="readoutPdf">0.0000</div>
+            </div>
+            <div class="readout-box cdf-highlight">
+              <div class="readout-label">CDF <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi><mo>(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>)</mo><mo>=</mo><mi>P</mi><mo>(</mo><mi>X</mi><mo>&le;</mo><msub><mi>x</mi><mn>0</mn></msub><mo>)</mo></math></div>
+              <div class="readout-value" id="readoutCdf">0.0000</div>
+            </div>
+            <div class="readout-box">
+              <div class="readout-label">Upper Tail <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>P</mi><mo>(</mo><mi>X</mi><mo>&gt;</mo><msub><mi>x</mi><mn>0</mn></msub><mo>)</mo></math></div>
+              <div class="readout-value" id="readoutTail">1.0000</div>
+            </div>
+          </div>
+
+          <!-- Legend & View Mode Controls -->
+          <div class="graph-toolbar">
+            <div class="legend">
+              <span class="legend-item">
+                <span class="swatch" style="background: var(--pdf);"></span>
+                <span>PDF <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math></span>
+              </span>
+              <span class="legend-item">
+                <span class="swatch" style="background: var(--cdf);"></span>
+                <span>CDF <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></math></span>
+              </span>
+              <span class="legend-item">
+                <span class="swatch-area"></span>
+                <span>Area = <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi><mo>(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>)</mo></math></span>
+              </span>
+            </div>
+
+            <div class="view-controls">
+              <div class="segmented" role="group" aria-label="Plot layout">
+                <button type="button" id="modeOverlayBtn" class="active">Overlay</button>
+                <button type="button" id="modeSplitBtn">Split PDF / CDF</button>
+              </div>
+              <button type="button" class="btn btn-sm" id="zoomOutBtn" title="Zoom out horizontal axis">− X</button>
+              <button type="button" class="btn btn-sm" id="zoomInBtn" title="Zoom in horizontal axis">+ X</button>
+            </div>
+          </div>
+
+          <!-- High-DPI Plot Canvas -->
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="distCanvas"></canvas>
+            <div class="canvas-hint">Drag on graph or slider to sweep <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>x</mi><mn>0</mn></msub></math></div>
+          </div>
+
+          <!-- Orange CDF Drag Bar -->
+          <div class="cdf-drag-panel">
+            <div class="cdf-drag-header">
+              <div class="cdf-drag-title">
+                <span>Cumulative Distribution Drag Control</span>
+                <span>—</span>
+                <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>x</mi><mn>0</mn></msub><mo>=</mo></math>
+                <span id="cdfSliderVal">0.00</span>
+              </div>
+              <div class="cdf-quick-btns">
+                <button type="button" class="btn-orange" id="jumpMeanBtn">Jump to Mean</button>
+                <button type="button" class="btn-orange" id="playSweepBtn">▶ Sweep CDF</button>
+              </div>
+            </div>
+            <input type="range" class="cdf-slider" id="cdfSlider" min="0" max="1" step="0.001" value="0.5" aria-label="Cumulative distribution cutoff x0" />
+            <div class="param-bounds" style="margin-top:4px;">
+              <span id="xMinLabel">0</span>
+              <span id="xMidLabel">4</span>
+              <span id="xMaxLabel">8</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pedagogical Insight Bar -->
+        <div class="insight-bar">
+          <span class="insight-dot" aria-hidden="true"></span>
+          <div id="insightText"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Full Cheat Sheet Modal -->
+  <div class="modal-backdrop" id="cheatModal" role="dialog" aria-modal="true" aria-labelledby="cheatModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="cheatModalTitle">Continuous Distributions Cheat Sheet (Hogg Conventions)</h3>
+        <button type="button" class="btn btn-sm" id="closeCheatSheetBtn">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <table class="cheat-table">
+          <thead>
+            <tr>
+              <th>Distribution</th>
+              <th>PDF &amp; Support</th>
+              <th>Mean</th>
+              <th>Variance</th>
+              <th>Hogg Origin / Special Case</th>
+              <th>Explore</th>
+            </tr>
+          </thead>
+          <tbody id="cheatTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. NUMERICAL SPECIAL FUNCTIONS (Zero-dependency, high accuracy)
+       * ===================================================================== */
+      function logGamma(z) {
+        if (z <= 0) return Infinity;
+        const g = 7;
+        const p = [
+          0.99999999999980993,
+          676.5203681218851,
+          -1259.1392167224028,
+          771.32342877765313,
+          -176.61502916214059,
+          12.507343278686905,
+          -0.13857109526572012,
+          9.9843695780195716e-6,
+          1.5056327351493116e-7
+        ];
+        if (z < 0.5) {
+          return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+        }
+        z -= 1;
+        let x = p[0];
+        for (let i = 1; i < g + 2; i++) {
+          x += p[i] / (z + i);
+        }
+        const t = z + g + 0.5;
+        return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+      }
+
+      function logBeta(a, b) {
+        return logGamma(a) + logGamma(b) - logGamma(a + b);
+      }
+
+      function erf(x) {
+        const sign = x < 0 ? -1 : 1;
+        const ax = Math.abs(x);
+        const t = 1 / (1 + 0.3275911 * ax);
+        const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+        return sign * y;
+      }
+
+      // Regularized lower incomplete gamma P(a, x)
+      function gammaP(a, x) {
+        if (x <= 0) return 0;
+        if (!isFinite(x)) return 1;
+        const gln = logGamma(a);
+        if (x < a + 1) {
+          let ap = a;
+          let sum = 1 / a;
+          let del = sum;
+          for (let n = 1; n <= 200; n++) {
+            ap += 1;
+            del *= x / ap;
+            sum += del;
+            if (Math.abs(del) < Math.abs(sum) * 1e-12) break;
+          }
+          return Math.min(1, Math.max(0, sum * Math.exp(-x + a * Math.log(x) - gln)));
+        } else {
+          // Lentz continued fraction for Q(a, x) = 1 - P(a, x)
+          let b = x + 1 - a;
+          let c = 1 / 1e-30;
+          let d = 1 / b;
+          let h = d;
+          for (let i = 1; i <= 200; i++) {
+            const an = -i * (i - a);
+            b += 2;
+            d = an * d + b;
+            if (Math.abs(d) < 1e-30) d = 1e-30;
+            c = b + an / c;
+            if (Math.abs(c) < 1e-30) c = 1e-30;
+            d = 1 / d;
+            const del = d * c;
+            h *= del;
+            if (Math.abs(del - 1) < 1e-12) break;
+          }
+          const q = Math.exp(-x + a * Math.log(x) - gln) * h;
+          return Math.min(1, Math.max(0, 1 - q));
+        }
+      }
+
+      // Continued fraction for incomplete beta
+      function betaCF(x, a, b) {
+        const MAXIT = 200;
+        const EPS = 3e-12;
+        const FPMIN = 1e-30;
+        const qab = a + b;
+        const qap = a + 1;
+        const qam = a - 1;
+        let c = 1;
+        let d = 1 - (qab * x) / qap;
+        if (Math.abs(d) < FPMIN) d = FPMIN;
+        d = 1 / d;
+        let h = d;
+        for (let m = 1; m <= MAXIT; m++) {
+          const m2 = 2 * m;
+          let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+          d = 1 + aa * d;
+          if (Math.abs(d) < FPMIN) d = FPMIN;
+          c = 1 + aa / c;
+          if (Math.abs(c) < FPMIN) c = FPMIN;
+          d = 1 / d;
+          h *= d * c;
+          aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+          d = 1 + aa * d;
+          if (Math.abs(d) < FPMIN) d = FPMIN;
+          c = 1 + aa / c;
+          if (Math.abs(c) < FPMIN) c = FPMIN;
+          d = 1 / d;
+          const del = d * c;
+          h *= del;
+          if (Math.abs(del - 1) < EPS) break;
+        }
+        return h;
+      }
+
+      // Regularized incomplete beta I_x(a, b)
+      function betaI(x, a, b) {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        const bt = Math.exp(a * Math.log(x) + b * Math.log(1 - x) - logBeta(a, b));
+        if (x < (a + 1) / (a + b + 2)) {
+          return Math.min(1, Math.max(0, (bt * betaCF(x, a, b)) / a));
+        }
+        return Math.min(1, Math.max(0, 1 - (bt * betaCF(1 - x, b, a)) / b));
+      }
+
+      function stdNormalPdf(x) {
+        return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+      }
+
+      /* =====================================================================
+       * 2. MATHML HELPER BUILDERS
+       * ===================================================================== */
+      const M = (inner, block) =>
+        `<math xmlns="http://www.w3.org/1998/Math/MathML"${block ? ' display="block"' : ''}>${inner}</math>`;
+
+      /* =====================================================================
+       * 3. DISTRIBUTIONS CATALOG (Hogg Textbook Conventions)
+       * ===================================================================== */
+      const DISTRIBUTIONS = {
+        uniform: {
+          id: 'uniform',
+          name: 'Uniform',
+          shortLabel: 'Uniform',
+          hasHoggTag: false,
+          notationHtml: M('<mi>X</mi><mo>~</mo><mi>U</mi><mo>(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>)</mo>'),
+          desc: 'Assigns constant probability density across the interval from a to b. Every subinterval of equal length within [a, b] has the same probability.',
+          supportHtml: M('<mi>a</mi><mo>&le;</mo><mi>x</mi><mo>&le;</mo><mi>b</mi>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>b</mi><mo>&minus;</mo><mi>a</mi></mrow></mfrac>', true),
+          meanHtml: M('<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac>'),
+          varHtml: M('<mfrac><msup><mrow><mo>(</mo><mi>b</mi><mo>&minus;</mo><mi>a</mi><mo>)</mo></mrow><mn>2</mn></msup><mn>12</mn></mfrac>'),
+          hogg: {
+            summary: 'Special case of the Beta distribution on [0, 1], and the foundation of inverse-transform sampling.',
+            formulaHtml: M('<mi>U</mi><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo><mo>=</mo><mi mathvariant="normal">Beta</mi><mo>(</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo>)</mo>', true),
+            subnote: 'If X has continuous CDF F(x), then Y = F(X) follows U(0, 1) (Probability Integral Transformation).'
+          },
+          params: [
+            { key: 'a', labelMath: M('<mi>a</mi>'), sub: 'lower bound', min: -5, max: 4.5, step: 0.1, def: 0 },
+            { key: 'b', labelMath: M('<mi>b</mi>'), sub: 'upper bound', min: -4.5, max: 6, step: 0.1, def: 4 }
+          ],
+          defaultDomain: [-2, 6],
+          defaultX0: 2.0,
+          pdf: (x, p) => (x >= p.a && x <= p.b ? 1 / (p.b - p.a) : 0),
+          cdf: (x, p) => (x <= p.a ? 0 : x >= p.b ? 1 : (x - p.a) / (p.b - p.a)),
+          mean: (p) => (p.a + p.b) / 2,
+          variance: (p) => Math.pow(p.b - p.a, 2) / 12,
+          insight: (p) => `Because f(x) is flat at ${(1 / (p.b - p.a)).toFixed(3)} on [${p.a.toFixed(1)}, ${p.b.toFixed(1)}], the CDF F(x) rises linearly with constant slope 1/(b − a).`
+        },
+
+        normal: {
+          id: 'normal',
+          name: 'Normal',
+          shortLabel: 'Normal',
+          hasHoggTag: false,
+          notationHtml: M('<mi>X</mi><mo>~</mo><mi>N</mi><mo>(</mo><mi>&mu;</mi><mo>,</mo><msup><mi>&sigma;</mi><mn>2</mn></msup><mo>)</mo>'),
+          desc: 'The symmetric bell-shaped distribution central to the Central Limit Theorem, inference, and the construction of chi-square, t, and F sampling distributions.',
+          supportHtml: M('<mo>&minus;</mo><mo>&infin;</mo><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&sigma;</mi><msqrt><mrow><mn>2</mn><mi>&pi;</mi></mrow></msqrt></mrow></mfrac><mi mathvariant="normal">exp</mi><mo>[</mo><mo>&minus;</mo><mfrac><msup><mrow><mo>(</mo><mi>x</mi><mo>&minus;</mo><mi>&mu;</mi><mo>)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>&sigma;</mi><mn>2</mn></msup></mrow></mfrac><mo>]</mo>', true),
+          meanHtml: M('<mi>&mu;</mi>'),
+          varHtml: M('<msup><mi>&sigma;</mi><mn>2</mn></msup>'),
+          hogg: {
+            summary: 'Standardization maps any Normal random variable to the Standard Normal Z ~ N(0, 1).',
+            formulaHtml: M('<mi>Z</mi><mo>=</mo><mfrac><mrow><mi>X</mi><mo>&minus;</mo><mi>&mu;</mi></mrow><mi>&sigma;</mi></mfrac><mo>~</mo><mi>N</mi><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo>', true),
+            subnote: 'Squaring independent standard normals yields the Chi-Square distribution; combining Z with an independent Chi-Square yields Student’s t.'
+          },
+          params: [
+            { key: 'mu', labelMath: M('<mi>&mu;</mi>'), sub: 'mean (location)', min: -4, max: 4, step: 0.1, def: 0 },
+            { key: 'sigma', labelMath: M('<mi>&sigma;</mi>'), sub: 'std. dev. (scale)', min: 0.3, max: 3.0, step: 0.1, def: 1 }
+          ],
+          defaultDomain: [-6, 6],
+          defaultX0: 0.0,
+          pdf: (x, p) => {
+            const z = (x - p.mu) / p.sigma;
+            return Math.exp(-0.5 * z * z) / (p.sigma * Math.sqrt(2 * Math.PI));
+          },
+          cdf: (x, p) => 0.5 * (1 + erf((x - p.mu) / (p.sigma * Math.SQRT2))),
+          mean: (p) => p.mu,
+          variance: (p) => p.sigma * p.sigma,
+          insight: (p) => `Changing μ shifts the curve horizontally without changing its shape; increasing σ widens the bell and lowers its peak (peak height = ${(1 / (p.sigma * Math.sqrt(2 * Math.PI))).toFixed(3)}).`
+        },
+
+        exponential: {
+          id: 'exponential',
+          name: 'Exponential',
+          shortLabel: 'Exponential',
+          hasHoggTag: false,
+          notationHtml: M('<mi>X</mi><mo>~</mo><mi mathvariant="normal">Exp</mi><mo>(</mo><mi>&theta;</mi><mo>)</mo>'),
+          desc: 'Models the waiting time until the first event in a Poisson process. Following Hogg’s textbook, θ > 0 is the mean waiting time (scale parameter, θ = 1/λ).',
+          supportHtml: M('<mn>0</mn><mo>&le;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mi>&theta;</mi></mfrac><msup><mi>e</mi><mrow><mo>&minus;</mo><mi>x</mi><mo>/</mo><mi>&theta;</mi></mrow></msup>', true),
+          meanHtml: M('<mi>&theta;</mi>'),
+          varHtml: M('<msup><mi>&theta;</mi><mn>2</mn></msup>'),
+          hogg: {
+            summary: 'Special case of the Gamma distribution with shape α = 1 (Hogg scale parameterization θ = 1/λ).',
+            formulaHtml: M('<mi mathvariant="normal">Exp</mi><mo>(</mo><mi>&theta;</mi><mo>)</mo><mo>=</mo><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>&theta;</mi><mo>)</mo>', true),
+            subnote: 'Memoryless property: P(X > s + t | X > s) = P(X > t). Also, summing α i.i.d. Exp(θ) variables yields Γ(α, θ).'
+          },
+          params: [
+            { key: 'theta', labelMath: M('<mi>&theta;</mi>'), sub: 'mean / scale (1/λ)', min: 0.3, max: 5.0, step: 0.1, def: 1.5 }
+          ],
+          defaultDomain: [-0.5, 10],
+          defaultX0: 1.5,
+          pdf: (x, p) => (x < 0 ? 0 : Math.exp(-x / p.theta) / p.theta),
+          cdf: (x, p) => (x < 0 ? 0 : 1 - Math.exp(-x / p.theta)),
+          mean: (p) => p.theta,
+          variance: (p) => p.theta * p.theta,
+          insight: (p) => `At the mean x = θ = ${p.theta.toFixed(1)}, the CDF is always 1 − e⁻¹ ≈ 0.6321, regardless of θ.`
+        },
+
+        gamma: {
+          id: 'gamma',
+          name: 'Gamma',
+          shortLabel: 'Gamma',
+          hasHoggTag: true,
+          notationHtml: M('<mi>X</mi><mo>~</mo><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>,</mo><mi>&theta;</mi><mo>)</mo>'),
+          desc: 'Models the waiting time until the α-th event in a Poisson process with mean interarrival time θ (Hogg’s shape–scale parameterization).',
+          supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>)</mo><msup><mi>&theta;</mi><mi>&alpha;</mi></msup></mrow></mfrac><msup><mi>x</mi><mrow><mi>&alpha;</mi><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mi>e</mi><mrow><mo>&minus;</mo><mi>x</mi><mo>/</mo><mi>&theta;</mi></mrow></msup>', true),
+          meanHtml: M('<mi>&alpha;</mi><mi>&theta;</mi>'),
+          varHtml: M('<mi>&alpha;</mi><msup><mi>&theta;</mi><mn>2</mn></msup>'),
+          hogg: {
+            summary: 'For integer α, Γ(α, θ) is the sum of α independent Exponential(θ) waiting times.',
+            formulaHtml: M('<mi>W</mi><mo>=</mo><munderover><mo>&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>&alpha;</mi></munderover><msub><mi>X</mi><mi>i</mi></msub><mo>~</mo><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>,</mo><mi>&theta;</mi><mo>)</mo><mo>,</mo><mspace width="0.8em"/><msub><mi>X</mi><mi>i</mi></msub><mover><mo>~</mo><mi mathvariant="normal">i.i.d.</mi></mover><mi mathvariant="normal">Exp</mi><mo>(</mo><mi>&theta;</mi><mo>)</mo>', true),
+            subnote: 'Key Hogg special cases: α = 1 gives Exp(θ); α = r/2 and θ = 2 gives Chi-Square χ²(r).'
+          },
+          params: [
+            { key: 'alpha', labelMath: M('<mi>&alpha;</mi>'), sub: 'shape', min: 0.5, max: 10, step: 0.5, def: 3 },
+            { key: 'theta', labelMath: M('<mi>&theta;</mi>'), sub: 'scale', min: 0.3, max: 4.0, step: 0.1, def: 1.2 }
+          ],
+          defaultDomain: [-0.5, 14],
+          defaultX0: 3.6,
+          pdf: (x, p) => {
+            if (x <= 0) return p.alpha === 1 ? 1 / p.theta : 0;
+            const logVal = (p.alpha - 1) * Math.log(x) - x / p.theta - logGamma(p.alpha) - p.alpha * Math.log(p.theta);
+            return Math.exp(logVal);
+          },
+          cdf: (x, p) => (x <= 0 ? 0 : gammaP(p.alpha, x / p.theta)),
+          mean: (p) => p.alpha * p.theta,
+          variance: (p) => p.alpha * p.theta * p.theta,
+          insight: (p) => p.alpha < 1
+            ? 'For α < 1, the density blows up near x = 0⁺ and is strictly decreasing.'
+            : `As α grows (currently ${p.alpha.toFixed(1)}), the Gamma distribution becomes more symmetric and approaches a Normal bell curve.`
+        },
+
+        chisq: {
+          id: 'chisq',
+          name: 'Chi-Square',
+          shortLabel: 'Chi-Square χ²',
+          hasHoggTag: true,
+          notationHtml: M('<mi>W</mi><mo>~</mo><msup><mi>&chi;</mi><mn>2</mn></msup><mo>(</mo><mi>r</mi><mo>)</mo>'),
+          desc: 'Central to variance inference, goodness-of-fit tests, and building Student’s t and F distributions. Parameterized by r degrees of freedom (Hogg notation).',
+          supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&Gamma;</mi><mo>(</mo><mi>r</mi><mo>/</mo><mn>2</mn><mo>)</mo><msup><mn>2</mn><mrow><mi>r</mi><mo>/</mo><mn>2</mn></mrow></msup></mrow></mfrac><msup><mi>x</mi><mrow><mi>r</mi><mo>/</mo><mn>2</mn><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mi>e</mi><mrow><mo>&minus;</mo><mi>x</mi><mo>/</mo><mn>2</mn></mrow></msup>', true),
+          meanHtml: M('<mi>r</mi>'),
+          varHtml: M('<mn>2</mn><mi>r</mi>'),
+          hogg: {
+            summary: 'Constructed as the sum of squares of r independent Standard Normal random variables (and equivalently a Gamma distribution):',
+            formulaHtml: M('<mi>W</mi><mo>=</mo><munderover><mo>&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>r</mi></munderover><msubsup><mi>Z</mi><mi>i</mi><mn>2</mn></msubsup><mo>~</mo><msup><mi>&chi;</mi><mn>2</mn></msup><mo>(</mo><mi>r</mi><mo>)</mo><mo>=</mo><mi>&Gamma;</mi><mo>(</mo><mfrac><mi>r</mi><mn>2</mn></mfrac><mo>,</mo><mn>2</mn><mo>)</mo><mo>,</mo><mspace width="0.6em"/><msub><mi>Z</mi><mi>i</mi></msub><mover><mo>~</mo><mi mathvariant="normal">i.i.d.</mi></mover><mi>N</mi><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo>', true),
+            subnote: 'Additivity (Hogg): If W₁ ~ χ²(r₁) and W₂ ~ χ²(r₂) are independent, then W₁ + W₂ ~ χ²(r₁ + r₂).'
+          },
+          params: [
+            { key: 'r', labelMath: M('<mi>r</mi>'), sub: 'degrees of freedom', min: 1, max: 20, step: 1, def: 5 }
+          ],
+          defaultDomain: [-0.5, 16],
+          defaultX0: 5.0,
+          pdf: (x, p) => {
+            if (x <= 0) return p.r === 2 ? 0.5 : 0;
+            const k = p.r / 2;
+            const logVal = (k - 1) * Math.log(x) - x / 2 - logGamma(k) - k * Math.log(2);
+            return Math.exp(logVal);
+          },
+          cdf: (x, p) => (x <= 0 ? 0 : gammaP(p.r / 2, x / 2)),
+          mean: (p) => p.r,
+          variance: (p) => 2 * p.r,
+          insight: (p) => p.r <= 2
+            ? `For r = ${p.r}, the density is monotonically decreasing on (0, ∞) (at r = 2, χ²(2) is identical to Exp(θ = 2)).`
+            : `With r = ${p.r} degrees of freedom, the mode sits at r − 2 = ${p.r - 2} while the mean sits to its right at μ = ${p.r}.`
+        },
+
+        studentt: {
+          id: 'studentt',
+          name: "Student's t",
+          shortLabel: "Student's t",
+          hasHoggTag: true,
+          notationHtml: M('<mi>T</mi><mo>~</mo><mi>t</mi><mo>(</mo><mi>r</mi><mo>)</mo>'),
+          desc: 'Symmetric bell-shaped distribution with heavier tails than N(0, 1). Arises when estimating the mean of a normal population with unknown variance σ².',
+          supportHtml: M('<mo>&minus;</mo><mo>&infin;</mo><mo>&lt;</mo><mi>t</mi><mo>&lt;</mo><mo>&infin;</mo>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>&Gamma;</mi><mo>(</mo><mfrac><mrow><mi>r</mi><mo>+</mo><mn>1</mn></mrow><mn>2</mn></mfrac><mo>)</mo></mrow><mrow><msqrt><mrow><mi>&pi;</mi><mi>r</mi></mrow></msqrt><mspace width="0.18em"/><mi>&Gamma;</mi><mo>(</mo><mfrac><mi>r</mi><mn>2</mn></mfrac><mo>)</mo></mrow></mfrac><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mfrac><msup><mi>t</mi><mn>2</mn></msup><mi>r</mi></mfrac><mo>)</mo></mrow><mrow><mo>&minus;</mo><mo>(</mo><mi>r</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>/</mo><mn>2</mn></mrow></msup>', true),
+          meanHtml: M('<mn>0</mn>'),
+          varHtml: M('<mfrac><mi>r</mi><mrow><mi>r</mi><mo>&minus;</mo><mn>2</mn></mrow></mfrac>'),
+          meanNote: (p) => (p.r > 1 ? 'exists for r > 1' : 'undefined for r ≤ 1 (Cauchy)'),
+          varNote: (p) => (p.r > 2 ? 'exists for r > 2' : p.r > 1 ? '∞ for 1 < r ≤ 2' : 'undefined for r ≤ 1'),
+          hogg: {
+            summary: 'Constructed from an independent Standard Normal Z and a Chi-Square U with r degrees of freedom:',
+            formulaHtml: M('<mi>T</mi><mo>=</mo><mfrac><mi>Z</mi><msqrt><mrow><mi>U</mi><mo>/</mo><mi>r</mi></mrow></msqrt></mfrac><mo>~</mo><mi>t</mi><mo>(</mo><mi>r</mi><mo>)</mo><mo>,</mo><mspace width="0.6em"/><mi>Z</mi><mo>~</mo><mi>N</mi><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo><mo>&perp;</mo><mi>U</mi><mo>~</mo><msup><mi>&chi;</mi><mn>2</mn></msup><mo>(</mo><mi>r</mi><mo>)</mo>', true),
+            subnote: 'Special cases: t(1) is the Cauchy distribution; as r → ∞, t(r) converges in distribution to N(0, 1). Toggle the N(0,1) overlay below to compare tails!'
+          },
+          params: [
+            { key: 'r', labelMath: M('<mi>r</mi>'), sub: 'degrees of freedom', min: 1, max: 30, step: 1, def: 3 }
+          ],
+          defaultDomain: [-6, 6],
+          defaultX0: 1.5,
+          pdf: (x, p) => {
+            const logC = logGamma((p.r + 1) / 2) - 0.5 * Math.log(Math.PI * p.r) - logGamma(p.r / 2);
+            return Math.exp(logC - ((p.r + 1) / 2) * Math.log(1 + (x * x) / p.r));
+          },
+          cdf: (x, p) => {
+            const u = p.r / (p.r + x * x);
+            const ib = betaI(u, p.r / 2, 0.5);
+            return x >= 0 ? 1 - 0.5 * ib : 0.5 * ib;
+          },
+          mean: (p) => (p.r > 1 ? 0 : NaN),
+          variance: (p) => (p.r > 2 ? p.r / (p.r - 2) : p.r > 1 ? Infinity : NaN),
+          insight: (p) => p.r === 1
+            ? 'At r = 1, Student’s t(1) is the Cauchy distribution — its tails are so heavy that neither its mean nor variance exists.'
+            : `Try enabling the N(0, 1) overlay and sliding r from 1 up to 30 to watch the heavier tails pull in toward the Standard Normal.`
+        },
+
+        fdist: {
+          id: 'fdist',
+          name: "Snedecor's F",
+          shortLabel: 'F Distribution',
+          hasHoggTag: true,
+          notationHtml: M('<mi>F</mi><mo>~</mo><mi>F</mi><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>,</mo><msub><mi>r</mi><mn>2</mn></msub><mo>)</mo>'),
+          desc: 'Right-skewed distribution used in Analysis of Variance (ANOVA) and testing equality of two normal population variances.',
+          supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mo>&infin;</mo>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>&Gamma;</mi><mo>(</mo><mfrac><mrow><msub><mi>r</mi><mn>1</mn></msub><mo>+</mo><msub><mi>r</mi><mn>2</mn></msub></mrow><mn>2</mn></mfrac><mo>)</mo></mrow><mrow><mi>&Gamma;</mi><mo>(</mo><mfrac><msub><mi>r</mi><mn>1</mn></msub><mn>2</mn></mfrac><mo>)</mo><mi>&Gamma;</mi><mo>(</mo><mfrac><msub><mi>r</mi><mn>2</mn></msub><mn>2</mn></mfrac><mo>)</mo></mrow></mfrac><msup><mrow><mo>(</mo><mfrac><msub><mi>r</mi><mn>1</mn></msub><msub><mi>r</mi><mn>2</mn></msub></mfrac><mo>)</mo></mrow><mrow><msub><mi>r</mi><mn>1</mn></msub><mo>/</mo><mn>2</mn></mrow></msup><mfrac><msup><mi>x</mi><mrow><msub><mi>r</mi><mn>1</mn></msub><mo>/</mo><mn>2</mn><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>r</mi><mn>1</mn></msub><msub><mi>r</mi><mn>2</mn></msub></mfrac><mi>x</mi><mo>)</mo></mrow><mrow><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>+</mo><msub><mi>r</mi><mn>2</mn></msub><mo>)</mo><mo>/</mo><mn>2</mn></mrow></msup></mfrac>', true),
+          meanHtml: M('<mfrac><msub><mi>r</mi><mn>2</mn></msub><mrow><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>2</mn></mrow></mfrac>'),
+          varHtml: M('<mfrac><mrow><mn>2</mn><msubsup><mi>r</mi><mn>2</mn><mn>2</mn></msubsup><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>+</mo><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>2</mn><mo>)</mo></mrow><mrow><msub><mi>r</mi><mn>1</mn></msub><msup><mrow><mo>(</mo><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>2</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>(</mo><msub><mi>r</mi><mn>2</mn></msub><mo>&minus;</mo><mn>4</mn><mo>)</mo></mrow></mfrac>'),
+          meanNote: (p) => (p.r2 > 2 ? 'exists for r₂ > 2' : 'undefined for r₂ ≤ 2'),
+          varNote: (p) => (p.r2 > 4 ? 'exists for r₂ > 4' : 'undefined for r₂ ≤ 4'),
+          hogg: {
+            summary: 'Constructed as the ratio of two independent Chi-Square variables, each divided by its own degrees of freedom:',
+            formulaHtml: M('<mi>F</mi><mo>=</mo><mfrac><mrow><mi>U</mi><mo>/</mo><msub><mi>r</mi><mn>1</mn></msub></mrow><mrow><mi>V</mi><mo>/</mo><msub><mi>r</mi><mn>2</mn></msub></mrow></mfrac><mo>~</mo><mi>F</mi><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>,</mo><msub><mi>r</mi><mn>2</mn></msub><mo>)</mo><mo>,</mo><mspace width="0.5em"/><mi>U</mi><mo>~</mo><msup><mi>&chi;</mi><mn>2</mn></msup><mo>(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>)</mo><mo>&perp;</mo><mi>V</mi><mo>~</mo><msup><mi>&chi;</mi><mn>2</mn></msup><mo>(</mo><msub><mi>r</mi><mn>2</mn></msub><mo>)</mo>', true),
+            subnote: 'Hogg connections: If T ~ t(r), then T² ~ F(1, r). Also, if F ~ F(r₁, r₂), then 1/F ~ F(r₂, r₁).'
+          },
+          params: [
+            { key: 'r1', labelMath: M('<msub><mi>r</mi><mn>1</mn></msub>'), sub: 'numerator df', min: 1, max: 30, step: 1, def: 6 },
+            { key: 'r2', labelMath: M('<msub><mi>r</mi><mn>2</mn></msub>'), sub: 'denominator df', min: 1, max: 30, step: 1, def: 10 }
+          ],
+          defaultDomain: [-0.2, 6],
+          defaultX0: 1.5,
+          pdf: (x, p) => {
+            if (x <= 0) return p.r1 === 2 ? 1 : 0;
+            const a = p.r1 / 2;
+            const b = p.r2 / 2;
+            const ratio = p.r1 / p.r2;
+            const logVal =
+              logGamma(a + b) - logGamma(a) - logGamma(b) +
+              a * Math.log(ratio) + (a - 1) * Math.log(x) - (a + b) * Math.log(1 + ratio * x);
+            return Math.exp(logVal);
+          },
+          cdf: (x, p) => {
+            if (x <= 0) return 0;
+            const u = (p.r1 * x) / (p.r1 * x + p.r2);
+            return betaI(u, p.r1 / 2, p.r2 / 2);
+          },
+          mean: (p) => (p.r2 > 2 ? p.r2 / (p.r2 - 2) : NaN),
+          variance: (p) =>
+            p.r2 > 4
+              ? (2 * p.r2 * p.r2 * (p.r1 + p.r2 - 2)) / (p.r1 * Math.pow(p.r2 - 2, 2) * (p.r2 - 4))
+              : NaN,
+          insight: (p) => `Notice that the mean r₂/(r₂ − 2) depends only on the denominator df r₂ (always slightly above 1 when r₂ > 2), and concentrates tightly around 1 as both r₁ and r₂ grow.`
+        },
+
+        beta: {
+          id: 'beta',
+          name: 'Beta',
+          shortLabel: 'Beta',
+          hasHoggTag: true,
+          notationHtml: M('<mi>W</mi><mo>~</mo><mi mathvariant="normal">Beta</mi><mo>(</mo><mi>&alpha;</mi><mo>,</mo><mi>&beta;</mi><mo>)</mo>'),
+          desc: 'Flexible family of distributions supported on (0, 1). Widely used to model proportions, probabilities, order statistics, and Bayesian priors.',
+          supportHtml: M('<mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn>'),
+          pdfHtml: M('<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi><mo>)</mo></mrow><mrow><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>)</mo><mi>&Gamma;</mi><mo>(</mo><mi>&beta;</mi><mo>)</mo></mrow></mfrac><msup><mi>x</mi><mrow><mi>&alpha;</mi><mo>&minus;</mo><mn>1</mn></mrow></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>x</mi><mo>)</mo></mrow><mrow><mi>&beta;</mi><mo>&minus;</mo><mn>1</mn></mrow></msup>', true),
+          meanHtml: M('<mfrac><mi>&alpha;</mi><mrow><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi></mrow></mfrac>'),
+          varHtml: M('<mfrac><mrow><mi>&alpha;</mi><mi>&beta;</mi></mrow><mrow><msup><mrow><mo>(</mo><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>(</mo><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac>'),
+          hogg: {
+            summary: 'Constructed from the ratio of two independent Gamma random variables sharing the same scale parameter:',
+            formulaHtml: M('<mi>W</mi><mo>=</mo><mfrac><mi>X</mi><mrow><mi>X</mi><mo>+</mo><mi>Y</mi></mrow></mfrac><mo>~</mo><mi mathvariant="normal">Beta</mi><mo>(</mo><mi>&alpha;</mi><mo>,</mo><mi>&beta;</mi><mo>)</mo><mo>,</mo><mspace width="0.5em"/><mi>X</mi><mo>~</mo><mi>&Gamma;</mi><mo>(</mo><mi>&alpha;</mi><mo>,</mo><mn>1</mn><mo>)</mo><mo>&perp;</mo><mi>Y</mi><mo>~</mo><mi>&Gamma;</mi><mo>(</mo><mi>&beta;</mi><mo>,</mo><mn>1</mn><mo>)</mo>', true),
+            subnote: 'Also arises as the distribution of the k-th order statistic Yₖ of n i.i.d. U(0, 1) samples: Yₖ ~ Beta(k, n − k + 1).'
+          },
+          params: [
+            { key: 'alpha', labelMath: M('<mi>&alpha;</mi>'), sub: 'shape 1', min: 0.4, max: 10, step: 0.2, def: 2 },
+            { key: 'beta', labelMath: M('<mi>&beta;</mi>'), sub: 'shape 2', min: 0.4, max: 10, step: 0.2, def: 5 }
+          ],
+          defaultDomain: [-0.08, 1.08],
+          defaultX0: 0.35,
+          pdf: (x, p) => {
+            if (x <= 0 || x >= 1) {
+              if (x === 0 && p.alpha === 1) return p.beta;
+              if (x === 1 && p.beta === 1) return p.alpha;
+              return 0;
+            }
+            const logVal = (p.alpha - 1) * Math.log(x) + (p.beta - 1) * Math.log(1 - x) - logBeta(p.alpha, p.beta);
+            return Math.exp(logVal);
+          },
+          cdf: (x, p) => (x <= 0 ? 0 : x >= 1 ? 1 : betaI(x, p.alpha, p.beta)),
+          mean: (p) => p.alpha / (p.alpha + p.beta),
+          variance: (p) => (p.alpha * p.beta) / (Math.pow(p.alpha + p.beta, 2) * (p.alpha + p.beta + 1)),
+          insight: (p) => {
+            if (p.alpha < 1 && p.beta < 1) return 'When α < 1 and β < 1, Beta(α, β) forms a U-shape concentrated near 0 and 1.';
+            if (Math.abs(p.alpha - 1) < 1e-6 && Math.abs(p.beta - 1) < 1e-6) return 'Beta(1, 1) reduces exactly to the Standard Uniform distribution U(0, 1).';
+            if (Math.abs(p.alpha - p.beta) < 1e-6) return `Because α = β = ${p.alpha.toFixed(1)}, the density is perfectly symmetric about x = 0.5.`;
+            return p.alpha < p.beta
+              ? 'With α < β, the density is skewed right (mass pulled closer to 0).'
+              : 'With α > β, the density is skewed left (mass pulled closer to 1).';
+          }
+        }
+      };
+
+      const DIST_ORDER = ['uniform', 'normal', 'studentt', 'chisq', 'exponential', 'fdist', 'gamma', 'beta'];
+
+      /* =====================================================================
+       * 4. APPLICATION STATE
+       * ===================================================================== */
+      const state = {
+        distId: 'chisq',
+        params: {},
+        domain: [-0.5, 16],
+        x0: 5.0,
+        viewMode: 'overlay', // 'overlay' | 'split'
+        showNormalOverlay: false,
+        isDragging: false,
+        sweepRaf: null,
+        lastSweepTime: 0
+      };
+
+      const el = {};
+
+      function getDist() {
+        return DISTRIBUTIONS[state.distId];
+      }
+
+      function initParamsFor(distId) {
+        const d = DISTRIBUTIONS[distId];
+        state.params = {};
+        d.params.forEach((p) => {
+          state.params[p.key] = p.def;
+        });
+        state.domain = [...d.defaultDomain];
+        state.x0 = d.defaultX0;
+      }
+
+      /* =====================================================================
+       * 5. RENDERING UI PANELS
+       * ===================================================================== */
+      function buildDistBar() {
+        el.distBar.innerHTML = '';
+        DIST_ORDER.forEach((id) => {
+          const d = DISTRIBUTIONS[id];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dist-pill' + (id === state.distId ? ' active' : '');
+          btn.dataset.distId = id;
+          btn.innerHTML = `<span>${d.shortLabel}</span>` + (d.hasHoggTag ? `<span class="pill-tag">Hogg</span>` : '');
+          btn.addEventListener('click', () => selectDistribution(id));
+          el.distBar.appendChild(btn);
+        });
+      }
+
+      function buildCheatSheetTable() {
+        el.cheatTableBody.innerHTML = '';
+        DIST_ORDER.forEach((id) => {
+          const d = DISTRIBUTIONS[id];
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>
+              <div style="font-weight:700; color:var(--text);">${d.name}</div>
+              <div style="margin-top:3px;">${d.notationHtml}</div>
+            </td>
+            <td>
+              <div>${d.pdfHtml}</div>
+              <div style="font-size:0.78rem; color:var(--text-subtle); margin-top:2px;">Support: ${d.supportHtml}</div>
+            </td>
+            <td>${d.meanHtml}</td>
+            <td>${d.varHtml}</td>
+            <td style="max-width:250px;">${d.hogg ? d.hogg.formulaHtml : '—'}</td>
+            <td><button type="button" class="cheat-select-btn" data-select-dist="${id}">Explore</button></td>
+          `;
+          el.cheatTableBody.appendChild(tr);
+        });
+        el.cheatTableBody.querySelectorAll('[data-select-dist]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectDistribution(btn.dataset.selectDist);
+            closeCheatModal();
+          });
+        });
+      }
+
+      function renderDistInfo() {
+        const d = getDist();
+        el.distTitle.textContent = d.name + ' Distribution';
+        el.distNotation.innerHTML = d.notationHtml;
+        el.distDesc.textContent = d.desc;
+        el.distSupport.innerHTML = d.supportHtml;
+        el.distPdfFormula.innerHTML = d.pdfHtml;
+        el.distMeanFormula.innerHTML = d.meanHtml;
+        el.distVarFormula.innerHTML = d.varHtml;
+
+        // Hogg card
+        if (d.hogg) {
+          el.hoggCard.style.display = 'block';
+          el.hoggSummary.textContent = d.hogg.summary;
+          el.hoggFormula.innerHTML = d.hogg.formulaHtml;
+          el.hoggSubnote.textContent = d.hogg.subnote;
+        } else {
+          el.hoggCard.style.display = 'none';
+        }
+
+        // Student's t N(0,1) overlay toggle
+        el.normalOverlayWrap.style.display = state.distId === 'studentt' ? 'flex' : 'none';
+        el.normalOverlayToggle.checked = state.showNormalOverlay;
+
+        // Update active pill
+        el.distBar.querySelectorAll('.dist-pill').forEach((pill) => {
+          pill.classList.toggle('active', pill.dataset.distId === state.distId);
+        });
+      }
+
+      function renderParamControls() {
+        const d = getDist();
+        el.paramList.innerHTML = '';
+        d.params.forEach((p) => {
+          const row = document.createElement('div');
+          row.className = 'param-row';
+          const val = state.params[p.key];
+          const formatted = p.step >= 1 ? val.toFixed(0) : val.toFixed(2);
+          row.innerHTML = `
+            <div class="param-top">
+              <div class="param-name">
+                <span>${p.labelMath}</span>
+                <span class="param-sub">(${p.sub})</span>
+              </div>
+              <span class="param-val-box"><span id="pval-${p.key}">${formatted}</span></span>
+            </div>
+            <input type="range" class="param-slider" id="pslider-${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" aria-label="${p.sub}" />
+            <div class="param-bounds"><span>${p.min}</span><span>${p.max}</span></div>
+          `;
+          el.paramList.appendChild(row);
+
+          const slider = row.querySelector(`#pslider-${p.key}`);
+          slider.addEventListener('input', () => {
+            let nextVal = parseFloat(slider.value);
+            // Enforce Uniform a < b
+            if (state.distId === 'uniform') {
+              if (p.key === 'a' && nextVal >= state.params.b - 0.2) {
+                nextVal = Number((state.params.b - 0.2).toFixed(2));
+                slider.value = nextVal;
+              } else if (p.key === 'b' && nextVal <= state.params.a + 0.2) {
+                nextVal = Number((state.params.a + 0.2).toFixed(2));
+                slider.value = nextVal;
+              }
+            }
+            state.params[p.key] = nextVal;
+            const outSpan = document.getElementById(`pval-${p.key}`);
+            if (outSpan) outSpan.textContent = p.step >= 1 ? nextVal.toFixed(0) : nextVal.toFixed(2);
+            updateComputedOutputs();
+            drawPlot();
+          });
+        });
+      }
+
+      function formatStatNum(v) {
+        if (Number.isNaN(v)) return 'Undefined';
+        if (!Number.isFinite(v)) return '∞';
+        return v.toFixed(4).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m));
+      }
+
+      function syncCdfSliderBounds() {
+        const [xMin, xMax] = state.domain;
+        el.cdfSlider.min = xMin;
+        el.cdfSlider.max = xMax;
+        el.cdfSlider.step = (xMax - xMin) / 600;
+        state.x0 = Math.min(xMax, Math.max(xMin, state.x0));
+        el.cdfSlider.value = state.x0;
+        el.xMinLabel.textContent = xMin.toFixed(xMax - xMin <= 2 ? 2 : 1);
+        el.xMidLabel.textContent = ((xMin + xMax) / 2).toFixed(xMax - xMin <= 2 ? 2 : 1);
+        el.xMaxLabel.textContent = xMax.toFixed(xMax - xMin <= 2 ? 2 : 1);
+      }
+
+      function updateComputedOutputs() {
+        const d = getDist();
+        const m = d.mean(state.params);
+        const v = d.variance(state.params);
+        el.distMeanValue.textContent = Number.isNaN(m) ? 'Undefined' : `= ${formatStatNum(m)}`;
+        el.distVarValue.textContent = Number.isNaN(v) ? 'Undefined' : `= ${formatStatNum(v)}`;
+        el.distMeanNote.textContent = d.meanNote ? d.meanNote(state.params) : '';
+        el.distVarNote.textContent = d.varNote ? d.varNote(state.params) : '';
+
+        const x0 = state.x0;
+        const pdfVal = d.pdf(x0, state.params);
+        const cdfVal = d.cdf(x0, state.params);
+        const tailVal = Math.max(0, 1 - cdfVal);
+
+        const decimals = state.distId === 'beta' ? 3 : 2;
+        el.readoutX.textContent = x0.toFixed(decimals);
+        el.cdfSliderVal.textContent = x0.toFixed(decimals);
+        el.readoutPdf.textContent = Number.isFinite(pdfVal) ? pdfVal.toFixed(4) : '∞';
+        el.readoutCdf.textContent = cdfVal.toFixed(4);
+        el.readoutTail.textContent = tailVal.toFixed(4);
+        el.insightText.textContent = d.insight(state.params);
+      }
+
+      /* =====================================================================
+       * 6. HIGH-DPI INTERACTIVE CANVAS RENDERER
+       * ===================================================================== */
+      let plotMetrics = { left: 54, right: 20, width: 600 };
+
+      function niceStep(range, targetTicks) {
+        const rough = range / targetTicks;
+        const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+        const frac = rough / pow10;
+        let nice;
+        if (frac <= 1.5) nice = 1;
+        else if (frac <= 3) nice = 2;
+        else if (frac <= 7) nice = 5;
+        else nice = 10;
+        return nice * pow10;
+      }
+
+      function computeYMax(d, xMin, xMax) {
+        let maxY = 0;
+        const samples = 240;
+        for (let i = 0; i <= samples; i++) {
+          const x = xMin + ((xMax - xMin) * i) / samples;
+          const y = d.pdf(x, state.params);
+          if (Number.isFinite(y) && y < 25) {
+            if (y > maxY) maxY = y;
+          }
+        }
+        if (state.distId === 'studentt' && state.showNormalOverlay) {
+          maxY = Math.max(maxY, 0.42);
+        }
+        const padded = Math.max(maxY * 1.18, 0.25);
+        return Math.min(padded, 6.0);
+      }
+
+      function drawSinglePanel(ctx, box, options) {
+        const { xMin, xMax, yMin, yMax, title, drawPdf, drawCdf, d } = options;
+        const toX = (x) => box.x + ((x - xMin) / (xMax - xMin)) * box.w;
+        const toY = (y) => box.y + box.h - ((y - yMin) / (yMax - yMin)) * box.h;
+
+        // Background grid
+        ctx.save();
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+
+        const yStep = niceStep(yMax - yMin, box.h > 200 ? 5 : 3);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px Inter, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (let y = 0; y <= yMax + 1e-9; y += yStep) {
+          const py = toY(y);
+          if (py < box.y - 2 || py > box.y + box.h + 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(box.x, py);
+          ctx.lineTo(box.x + box.w, py);
+          ctx.stroke();
+          ctx.fillText(y.toFixed(yStep < 0.2 ? 2 : 1), box.x - 8, py);
+        }
+
+        const xStep = niceStep(xMax - xMin, 8);
+        const firstX = Math.ceil(xMin / xStep) * xStep;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let x = firstX; x <= xMax + 1e-9; x += xStep) {
+          const px = toX(x);
+          if (px < box.x - 2 || px > box.x + box.w + 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(px, box.y);
+          ctx.lineTo(px, box.y + box.h);
+          ctx.stroke();
+          const label = Math.abs(x) < 1e-9 ? '0' : Number(x.toFixed(2)).toString();
+          ctx.fillText(label, px, box.y + box.h + 7);
+        }
+
+        // Axes lines
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(box.x, box.y);
+        ctx.lineTo(box.x, box.y + box.h);
+        ctx.lineTo(box.x + box.w, box.y + box.h);
+        ctx.stroke();
+
+        // Optional panel title
+        if (title) {
+          ctx.fillStyle = '#334155';
+          ctx.font = '600 12px Inter, -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(title, box.x + 8, box.y + 4);
+        }
+
+        // Clip curves to plot box
+        ctx.beginPath();
+        ctx.rect(box.x, box.y, box.w, box.h);
+        ctx.clip();
+
+        const N = 420;
+        const x0 = state.x0;
+
+        // 1. Shaded Area under PDF up to x0
+        if (drawPdf) {
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= N; i++) {
+            const x = xMin + ((xMax - xMin) * i) / N;
+            if (x > x0) break;
+            const y = Math.min(yMax * 1.1, Math.max(0, d.pdf(x, state.params)));
+            const px = toX(x);
+            const py = toY(y);
+            if (!started) {
+              ctx.moveTo(px, toY(0));
+              ctx.lineTo(px, py);
+              started = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          }
+          if (started) {
+            const yAtX0 = Math.min(yMax * 1.1, Math.max(0, d.pdf(x0, state.params)));
+            ctx.lineTo(toX(x0), toY(yAtX0));
+            ctx.lineTo(toX(x0), toY(0));
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, box.y, 0, box.y + box.h);
+            grad.addColorStop(0, 'rgba(245, 158, 11, 0.36)');
+            grad.addColorStop(1, 'rgba(245, 158, 11, 0.10)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+          }
+
+          // Optional N(0,1) reference curve for Student's t
+          if (state.distId === 'studentt' && state.showNormalOverlay) {
+            ctx.beginPath();
+            for (let i = 0; i <= N; i++) {
+              const x = xMin + ((xMax - xMin) * i) / N;
+              const px = toX(x);
+              const py = toY(stdNormalPdf(x));
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // PDF Curve
+          ctx.beginPath();
+          for (let i = 0; i <= N; i++) {
+            const x = xMin + ((xMax - xMin) * i) / N;
+            const rawY = d.pdf(x, state.params);
+            const y = Number.isFinite(rawY) ? Math.min(yMax * 1.2, rawY) : yMax * 1.2;
+            const px = toX(x);
+            const py = toY(y);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = '#4f46e5';
+          ctx.lineWidth = 2.8;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+
+        // 2. CDF Curve
+        if (drawCdf) {
+          // Faint full CDF curve for global context
+          ctx.beginPath();
+          for (let i = 0; i <= N; i++) {
+            const x = xMin + ((xMax - xMin) * i) / N;
+            const px = toX(x);
+            const py = toY(d.cdf(x, state.params));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = 'rgba(234, 88, 12, 0.24)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Active CDF curve traced up to x0
+          ctx.beginPath();
+          let startedCdf = false;
+          for (let i = 0; i <= N; i++) {
+            const x = xMin + ((xMax - xMin) * i) / N;
+            if (x > x0) break;
+            const px = toX(x);
+            const py = toY(d.cdf(x, state.params));
+            if (!startedCdf) {
+              ctx.moveTo(px, py);
+              startedCdf = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          }
+          if (startedCdf) {
+            ctx.lineTo(toX(x0), toY(d.cdf(x0, state.params)));
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+          }
+        }
+
+        // 3. Mean Marker (subtle vertical dashed line)
+        const meanVal = d.mean(state.params);
+        if (Number.isFinite(meanVal) && meanVal >= xMin && meanVal <= xMax) {
+          const mx = toX(meanVal);
+          ctx.beginPath();
+          ctx.moveTo(mx, box.y + 4);
+          ctx.lineTo(mx, box.y + box.h);
+          ctx.strokeStyle = 'rgba(79, 70, 229, 0.28)';
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([3, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#4f46e5';
+          ctx.font = '600 11px Inter, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText('μ', mx, box.y + 4);
+        }
+
+        // 4. Vertical cutoff line at x0 + active dots
+        const cx = toX(x0);
+        ctx.beginPath();
+        ctx.moveTo(cx, box.y);
+        ctx.lineTo(cx, box.y + box.h);
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.65)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (drawPdf) {
+          const yPdf = d.pdf(x0, state.params);
+          if (Number.isFinite(yPdf) && yPdf <= yMax * 1.05) {
+            ctx.beginPath();
+            ctx.arc(cx, toY(yPdf), 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#4f46e5';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+          }
+        }
+
+        if (drawCdf) {
+          const yCdf = d.cdf(x0, state.params);
+          ctx.beginPath();
+          ctx.arc(cx, toY(yCdf), 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#ea580c';
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlot() {
+        const canvas = el.canvas;
+        const wrap = el.canvasWrap;
+        const dpr = window.devicePixelRatio || 1;
+        const cssW = wrap.clientWidth;
+        const cssH = wrap.clientHeight;
+        if (cssW <= 0 || cssH <= 0) return;
+
+        if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+          canvas.width = Math.round(cssW * dpr);
+          canvas.height = Math.round(cssH * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        const d = getDist();
+        const [xMin, xMax] = state.domain;
+        const padLeft = 50;
+        const padRight = 22;
+        const padTop = 20;
+        const padBottom = 30;
+
+        plotMetrics = { left: padLeft, right: padRight, width: cssW - padLeft - padRight };
+
+        if (state.viewMode === 'overlay') {
+          const yMax = Math.max(1.05, computeYMax(d, xMin, xMax));
+          drawSinglePanel(ctx, { x: padLeft, y: padTop, w: plotMetrics.width, h: cssH - padTop - padBottom }, {
+            xMin, xMax, yMin: 0, yMax,
+            title: '',
+            drawPdf: true,
+            drawCdf: true,
+            d
+          });
+        } else {
+          const gap = 34;
+          const totalH = cssH - padTop - padBottom - gap;
+          const h1 = Math.floor(totalH * 0.54);
+          const h2 = totalH - h1;
+          const pdfYMax = computeYMax(d, xMin, xMax);
+
+          drawSinglePanel(ctx, { x: padLeft, y: padTop, w: plotMetrics.width, h: h1 }, {
+            xMin, xMax, yMin: 0, yMax: pdfYMax,
+            title: 'PDF  f(x)',
+            drawPdf: true,
+            drawCdf: false,
+            d
+          });
+
+          drawSinglePanel(ctx, { x: padLeft, y: padTop + h1 + gap, w: plotMetrics.width, h: h2 }, {
+            xMin, xMax, yMin: 0, yMax: 1.05,
+            title: 'CDF  F(x) = P(X ≤ x)',
+            drawPdf: false,
+            drawCdf: true,
+            d
+          });
+        }
+      }
+
+      /* =====================================================================
+       * 7. INTERACTIONS & ANIMATION
+       * ===================================================================== */
+      function stopSweep() {
+        if (state.sweepRaf) {
+          cancelAnimationFrame(state.sweepRaf);
+          state.sweepRaf = null;
+        }
+        el.playSweepBtn.textContent = '▶ Sweep CDF';
+        el.playSweepBtn.classList.remove('playing');
+      }
+
+      function toggleSweep() {
+        if (state.sweepRaf) {
+          stopSweep();
+          return;
+        }
+        const [xMin, xMax] = state.domain;
+        if (state.x0 >= xMax - (xMax - xMin) * 0.02) {
+          state.x0 = xMin;
+        }
+        el.playSweepBtn.textContent = '❚❚ Pause';
+        el.playSweepBtn.classList.add('playing');
+        state.lastSweepTime = performance.now();
+
+        const step = (now) => {
+          const dt = Math.min(0.05, (now - state.lastSweepTime) / 1000);
+          state.lastSweepTime = now;
+          const span = state.domain[1] - state.domain[0];
+          state.x0 += span * 0.22 * dt;
+          if (state.x0 >= state.domain[1]) {
+            state.x0 = state.domain[1];
+            el.cdfSlider.value = state.x0;
+            updateComputedOutputs();
+            drawPlot();
+            stopSweep();
+            return;
+          }
+          el.cdfSlider.value = state.x0;
+          updateComputedOutputs();
+          drawPlot();
+          state.sweepRaf = requestAnimationFrame(step);
+        };
+        state.sweepRaf = requestAnimationFrame(step);
+      }
+
+      function setX0FromClientX(clientX) {
+        const rect = el.canvasWrap.getBoundingClientRect();
+        const relX = clientX - rect.left - plotMetrics.left;
+        const frac = Math.min(1, Math.max(0, relX / plotMetrics.width));
+        const [xMin, xMax] = state.domain;
+        state.x0 = xMin + frac * (xMax - xMin);
+        el.cdfSlider.value = state.x0;
+        updateComputedOutputs();
+        drawPlot();
+      }
+
+      function zoomDomain(factor) {
+        if (state.distId === 'beta') return; // Beta is fixed on (0, 1)
+        const [xMin, xMax] = state.domain;
+        const isNonNegative = ['chisq', 'exponential', 'gamma', 'fdist'].includes(state.distId);
+        if (isNonNegative) {
+          const nextMax = Math.min(60, Math.max(2, xMax * factor));
+          state.domain = [xMin, nextMax];
+        } else {
+          const center = (xMin + xMax) / 2;
+          const half = Math.min(25, Math.max(1.5, ((xMax - xMin) / 2) * factor));
+          state.domain = [center - half, center + half];
+        }
+        syncCdfSliderBounds();
+        updateComputedOutputs();
+        drawPlot();
+      }
+
+      function selectDistribution(distId) {
+        stopSweep();
+        state.distId = distId;
+        initParamsFor(distId);
+        renderDistInfo();
+        renderParamControls();
+        syncCdfSliderBounds();
+        updateComputedOutputs();
+        drawPlot();
+      }
+
+      function openCheatModal() {
+        el.cheatModal.classList.add('open');
+      }
+
+      function closeCheatModal() {
+        el.cheatModal.classList.remove('open');
+      }
+
+      /* =====================================================================
+       * 8. BOOTSTRAP (Idempotent for Google Sites & Canvas)
+       * ===================================================================== */
+      function bootstrapApp() {
+        el.distBar = document.getElementById('distBar');
+        el.distTitle = document.getElementById('distTitle');
+        el.distNotation = document.getElementById('distNotation');
+        el.distDesc = document.getElementById('distDesc');
+        el.distSupport = document.getElementById('distSupport');
+        el.distPdfFormula = document.getElementById('distPdfFormula');
+        el.distMeanFormula = document.getElementById('distMeanFormula');
+        el.distVarFormula = document.getElementById('distVarFormula');
+        el.distMeanValue = document.getElementById('distMeanValue');
+        el.distVarValue = document.getElementById('distVarValue');
+        el.distMeanNote = document.getElementById('distMeanNote');
+        el.distVarNote = document.getElementById('distVarNote');
+        el.hoggCard = document.getElementById('hoggCard');
+        el.hoggSummary = document.getElementById('hoggSummary');
+        el.hoggFormula = document.getElementById('hoggFormula');
+        el.hoggSubnote = document.getElementById('hoggSubnote');
+        el.paramList = document.getElementById('paramList');
+        el.normalOverlayWrap = document.getElementById('normalOverlayWrap');
+        el.normalOverlayToggle = document.getElementById('normalOverlayToggle');
+        el.readoutX = document.getElementById('readoutX');
+        el.readoutPdf = document.getElementById('readoutPdf');
+        el.readoutCdf = document.getElementById('readoutCdf');
+        el.readoutTail = document.getElementById('readoutTail');
+        el.cdfSlider = document.getElementById('cdfSlider');
+        el.cdfSliderVal = document.getElementById('cdfSliderVal');
+        el.xMinLabel = document.getElementById('xMinLabel');
+        el.xMidLabel = document.getElementById('xMidLabel');
+        el.xMaxLabel = document.getElementById('xMaxLabel');
+        el.insightText = document.getElementById('insightText');
+        el.canvasWrap = document.getElementById('canvasWrap');
+        el.canvas = document.getElementById('distCanvas');
+        el.modeOverlayBtn = document.getElementById('modeOverlayBtn');
+        el.modeSplitBtn = document.getElementById('modeSplitBtn');
+        el.zoomInBtn = document.getElementById('zoomInBtn');
+        el.zoomOutBtn = document.getElementById('zoomOutBtn');
+        el.jumpMeanBtn = document.getElementById('jumpMeanBtn');
+        el.playSweepBtn = document.getElementById('playSweepBtn');
+        el.resetBtn = document.getElementById('resetBtn');
+        el.resetParamsBtn = document.getElementById('resetParamsBtn');
+        el.openCheatSheetBtn = document.getElementById('openCheatSheetBtn');
+        el.closeCheatSheetBtn = document.getElementById('closeCheatSheetBtn');
+        el.cheatModal = document.getElementById('cheatModal');
+        el.cheatTableBody = document.getElementById('cheatTableBody');
+
+        initParamsFor(state.distId);
+        buildDistBar();
+        buildCheatSheetTable();
+        renderDistInfo();
+        renderParamControls();
+        syncCdfSliderBounds();
+        updateComputedOutputs();
+        drawPlot();
+
+        // CDF Slider
+        el.cdfSlider.addEventListener('input', () => {
+          stopSweep();
+          state.x0 = parseFloat(el.cdfSlider.value);
+          updateComputedOutputs();
+          drawPlot();
+        });
+
+        // Direct Canvas Pointer Dragging
+        el.canvasWrap.addEventListener('pointerdown', (e) => {
+          stopSweep();
+          state.isDragging = true;
+          el.canvasWrap.setPointerCapture(e.pointerId);
+          setX0FromClientX(e.clientX);
+        });
+        el.canvasWrap.addEventListener('pointermove', (e) => {
+          if (!state.isDragging) return;
+          setX0FromClientX(e.clientX);
+        });
+        const endDrag = () => { state.isDragging = false; };
+        el.canvasWrap.addEventListener('pointerup', endDrag);
+        el.canvasWrap.addEventListener('pointercancel', endDrag);
+
+        // View Mode
+        el.modeOverlayBtn.addEventListener('click', () => {
+          state.viewMode = 'overlay';
+          el.modeOverlayBtn.classList.add('active');
+          el.modeSplitBtn.classList.remove('active');
+          drawPlot();
+        });
+        el.modeSplitBtn.addEventListener('click', () => {
+          state.viewMode = 'split';
+          el.modeSplitBtn.classList.add('active');
+          el.modeOverlayBtn.classList.remove('active');
+          drawPlot();
+        });
+
+        // Zoom
+        el.zoomInBtn.addEventListener('click', () => zoomDomain(0.75));
+        el.zoomOutBtn.addEventListener('click', () => zoomDomain(1.35));
+
+        // Jump to Mean
+        el.jumpMeanBtn.addEventListener('click', () => {
+          stopSweep();
+          const m = getDist().mean(state.params);
+          if (Number.isFinite(m)) {
+            state.x0 = Math.min(state.domain[1], Math.max(state.domain[0], m));
+            el.cdfSlider.value = state.x0;
+            updateComputedOutputs();
+            drawPlot();
+          }
+        });
+
+        // Sweep Animation
+        el.playSweepBtn.addEventListener('click', toggleSweep);
+
+        // Normal Overlay Toggle (Student's t)
+        el.normalOverlayToggle.addEventListener('change', () => {
+          state.showNormalOverlay = el.normalOverlayToggle.checked;
+          drawPlot();
+        });
+
+        // Reset buttons
+        const doReset = () => selectDistribution(state.distId);
+        el.resetBtn.addEventListener('click', doReset);
+        el.resetParamsBtn.addEventListener('click', doReset);
+
+        // Modal
+        el.openCheatSheetBtn.addEventListener('click', openCheatModal);
+        el.closeCheatSheetBtn.addEventListener('click', closeCheatModal);
+        el.cheatModal.addEventListener('click', (e) => {
+          if (e.target === el.cheatModal) closeCheatModal();
+        });
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && el.cheatModal.classList.contains('open')) {
+            closeCheatModal();
+          }
+        });
+
+        // Responsive redraw
+        window.addEventListener('resize', drawPlot);
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootstrapApp);
+      } else {
+        bootstrapApp();
+      }
+    })();
+  </script>
+</body>
+</html>
